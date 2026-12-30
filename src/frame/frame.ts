@@ -1,5 +1,10 @@
 import { type DescribeOptions, describe, summaryExpr } from "./summary.js";
-import { type IpcWriteOptions, toArrow, writeIpc } from "../io/arrow.js";
+import {
+  type IpcWriteOptions,
+  toArrow,
+  writeIpc,
+  intoArrowBatches,
+} from "../io/arrow.js";
 import { type ParquetWriteOptions, writeParquet } from "../io/parquet.js";
 import {
   type Table,
@@ -48,6 +53,7 @@ import {
   unnest,
 } from "./reshape.js";
 import { LazyFrame } from "../lazy/lazy.js";
+import type { CollectOptions } from "../lazy/plan.js";
 import {
   type CsvWriteOptions,
   writeCsv,
@@ -158,6 +164,9 @@ export class DataFrame implements Iterable<Row> {
   }
   toArrow() {
     return toArrow(this);
+  }
+  intoArrowBatches(options?: CollectOptions) {
+    return intoArrowBatches(this, options);
   }
   writeIpc(options?: IpcWriteOptions) {
     return writeIpc(this, options);

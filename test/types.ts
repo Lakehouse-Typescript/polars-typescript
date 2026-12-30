@@ -16,6 +16,10 @@ import {
   scanParquet,
   writeParquet,
   readIpc,
+  scanArrow,
+  writeIpcStream,
+  intoArrowBatches,
+  type ArrowBatchSource,
   writeIpc,
   type Value,
   type Schema,
@@ -88,6 +92,16 @@ const combined: Promise<DataFrame> = readParquet(parts);
 // @ts-expect-error Each action needs a fresh listing.
 scanParquet(factory({}));
 const ipc: DataFrame = readIpc(writeIpc(df));
+const batches: ArrowBatchSource = (options) => df.intoArrowBatches(options);
+const arrowPlan: LazyFrame = scanArrow(batches);
+const arrowTable: LazyFrame = scanArrow(df.toArrow());
+const ipcChunks: AsyncIterable<Uint8Array> = writeIpcStream(arrowPlan, {
+  batchSize: 4,
+});
+void scanArrow((options) => intoArrowBatches(arrowTable, options));
+void scanArrow((options) => arrowPlan.intoArrowBatches(options));
+// @ts-expect-error Use a factory to give each action a fresh stream.
+scanArrow(df.intoArrowBatches());
 const typed: DataFrame = new DataFrame([series]).select(
   col("counts").add(lit(1)),
 );
@@ -105,6 +119,7 @@ void [
   partitioned,
   combined,
   ipc,
+  ipcChunks,
   typed,
 ];
 // @ts-expect-error Unknown casting targets have no physical representation.

@@ -195,6 +195,29 @@ const restored = await readParquet(readIpc(ipc).writeParquet());
 console.log(restored.equals(data, { checkDtype: true })); // true
 ```
 
+### Scan Arrow batches
+
+Use `scanArrow(table)` or `scanArrow(recordBatch)` to project and slice Arrow vectors before converting values. A factory opens a fresh iterator for each action. Both eager and lazy frames provide `intoArrowBatches()`, so a producer can pass its records directly to another query.
+
+```js
+import { DataFrame, scanArrow } from "polars-typescript";
+
+const orders = new DataFrame(
+  { id: [null, 9007199254740993n], units: [1, 2] },
+  { schema: { id: "Int64", units: "Int32" } },
+);
+const ids = orders.lazy().select("id");
+const query = scanArrow((options) => ids.intoArrowBatches(options));
+const result = await query.limit(2).collect({ batchSize: 1 });
+console.log(result.toObject().id); // [null, 9007199254740993n]
+```
+
+The same callback works with a Daft frame as the producer. To send a Polars query to `daft-typescript`, use its `fromArrow((options) => query.intoArrowBatches(options))`.
+
+Pass `batchSize` and `signal` through to the producer. Each record carries the same schema. An empty result yields one zero-row record with its field types. The scan closes the iterator when a preview finishes or the consumer stops.
+
+Use `writeIpcStream(query, { batchSize: 1024 })` for an async iterable of IPC bytes. For IPC files, `await scanIpc(bytes).select("id").limit(5).collect()` decodes the projected buffers from the records needed for the preview.
+
 ## Development and verification
 
 Run these checks locally from the project root.

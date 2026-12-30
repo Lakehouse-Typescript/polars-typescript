@@ -1,3 +1,4 @@
+import { intoArrowBatches } from "../io/arrow.js";
 import { summaryExpr } from "../frame/summary.js";
 import {
   type Table,
@@ -252,6 +253,9 @@ export class LazyFrame {
   ): AsyncGenerator<DataFrame> {
     const { source, steps } = plans.get(this)!;
     for await (const data of batches(source, steps, options)) yield frame(data);
+  }
+  intoArrowBatches(options?: CollectOptions) {
+    return intoArrowBatches(this, options);
   }
   async collectSchema(): Promise<Schema> {
     const { source, steps } = plans.get(this)!;

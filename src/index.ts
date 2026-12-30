@@ -86,9 +86,11 @@ export {
   fromArrow,
   readIpc,
   writeIpc,
-  scanIpc,
+  intoArrowBatches,
+  writeIpcStream,
   type IpcWriteOptions,
 } from "./io/arrow.js";
+export { scanArrow, scanIpc, type ArrowBatchSource } from "./io/arrow-scan.js";
 export {
   readParquet,
   writeParquet,

@@ -2,11 +2,13 @@ import * as arrow from "arrow-typescript";
 import {
   type DataType,
   type Column,
+  uniqueNames,
   InvalidOperationError,
 } from "../core/types.js";
 import { table } from "../core/table.js";
 import { type DataFrame, frame, dataOf } from "../frame/frame.js";
-import { lazy } from "../lazy/lazy.js";
+import type { LazyFrame } from "../lazy/lazy.js";
+import type { CollectOptions } from "../lazy/plan.js";
 import {
   type Decoder,
   decodeAs,
@@ -106,6 +108,12 @@ export function toArrow(df: DataFrame): arrow.Table {
   );
   return arrow.tableFromArrays(columns, schema);
 }
+export function schemaFromArrow({ fields }: arrow.Schema) {
+  uniqueNames(fields.map((f) => f.name));
+  return Object.fromEntries(
+    fields.map(({ name, type }) => [name, decoder(type).dtype]),
+  );
+}
 export function fromArrow(data: arrow.Table | arrow.RecordBatch): DataFrame {
   const entries: [string, Column][] = data.schema.fields.map(
     ({ name, type }, i) => {
@@ -130,9 +138,42 @@ export function writeIpc(df: DataFrame, options: IpcWriteOptions = {}) {
 export function readIpc(bytes: Uint8Array, options?: arrow.IPCReadOptions) {
   return fromArrow(arrow.tableFromIPC(bytes, options));
 }
-export function scanIpc(bytes: Uint8Array, options?: arrow.IPCReadOptions) {
-  return lazy({
-    label: "IPC SCAN",
-    sync: () => dataOf(readIpc(bytes, options)),
-  });
+
+/** Yield one schema-bearing record even for an empty result. */
+export async function* intoArrowBatches(
+  input: DataFrame | LazyFrame,
+  options: CollectOptions = {},
+): AsyncGenerator<arrow.RecordBatch> {
+  const query = "collectBatches" in input ? input : input.lazy();
+  for await (const batch of query.collectBatches(options)) {
+    yield* toArrow(batch).batches;
+    options.signal?.throwIfAborted();
+  }
+}
+
+/** Encode a lazy result as an Arrow IPC stream, observing downstream demand. */
+export async function* writeIpcStream(
+  input: DataFrame | LazyFrame,
+  options: arrow.IPCWriteOptions & CollectOptions = {},
+) {
+  const records = intoArrowBatches(input, options);
+  try {
+    const first = await records.next();
+    if (first.done) return;
+    async function* batches() {
+      if (!first.done) yield first.value;
+      yield* records;
+    }
+    for await (const chunk of arrow.writeIPCStream(
+      first.value.schema,
+      batches(),
+      options,
+    )) {
+      options.signal?.throwIfAborted();
+      yield chunk;
+      options.signal?.throwIfAborted();
+    }
+  } finally {
+    await records.return(undefined);
+  }
 }

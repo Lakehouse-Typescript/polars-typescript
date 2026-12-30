@@ -73,13 +73,14 @@ Choose `inner`, `left`, `right`, `full`, `semi`, `anti`, or `cross` for `join`. 
 
 The batch planner streams row-local selections, derived columns, filters, and forward slices. It maintains state per group for direct sums, products, counts, minima, maxima, first and last values, Boolean reductions, means, variances, and standard deviations. Sorting, joins, windows, exact quantiles, and list aggregation materialize the relevant input. `collect()` assembles the result in memory. Use `collectBatches()` or a file writer for incremental output.
 
-| Format       | Core API                                                           | Local files via `polars-typescript/node`                 |
-| ------------ | ------------------------------------------------------------------ | -------------------------------------------------------- |
-| CSV          | `readCsv`, `scanCsv`, `writeCsv`                                   | `readCsvFile`, `scanCsvFile`, `writeCsvFile`             |
-| JSON records | `readJson`, `writeJson`                                            | Pass UTF-8 bytes to the core reader                      |
-| NDJSON       | `readNdjson`, `scanNdjson`, `writeNdjson`                          | `readNdjsonFile`, `scanNdjsonFile`, `writeNdjsonFile`    |
-| Arrow        | `fromArrow`, `toArrow`, `readIpc`, `scanIpc`, `writeIpc`           | Pass IPC bytes to the core reader                        |
-| Parquet      | `readParquet`, `scanParquet`, `writeParquet`, `writeParquetStream` | `readParquetFile`, `scanParquetFile`, `writeParquetFile` |
+| Format       | Core API                                                           | Local files via `polars-typescript/node`                           |
+| ------------ | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| CSV          | `readCsv`, `scanCsv`, `writeCsv`                                   | `readCsvFile`, `scanCsvFile`, `writeCsvFile`                       |
+| JSON records | `readJson`, `writeJson`                                            | Pass UTF-8 bytes to the core reader                                |
+| NDJSON       | `readNdjson`, `scanNdjson`, `writeNdjson`                          | `readNdjsonFile`, `scanNdjsonFile`, `writeNdjsonFile`              |
+| Arrow        | `fromArrow`, `scanArrow`, `toArrow`, `intoArrowBatches`            | Pass [record batches](GUIDE.md#scan-arrow-batches) between queries |
+| Arrow IPC    | `readIpc`, `scanIpc`, `writeIpc`, `writeIpcStream`                 | Pass IPC bytes to the core reader                                  |
+| Parquet      | `readParquet`, `scanParquet`, `writeParquet`, `writeParquetStream` | `readParquetFile`, `scanParquetFile`, `writeParquetFile`           |
 
 Parquet scans accept a single file, an ordered array, or a `ParquetSourceFactory` for a [fresh listing on each action](GUIDE.md#read-partitioned-parquet). Projection and predicate pushdown apply to each partition. A shared row limit can stop the listing early.
 
