@@ -4,7 +4,7 @@ Analyze columnar data with `DataFrame`, `Series`, and reusable expressions. Run 
 
 This independent TypeScript implementation follows the [Polars expression model](https://docs.pola.rs/user-guide/concepts/expressions-and-contexts/). The API uses camelCase and JavaScript values. Use it in Node.js and browser bundles.
 
-Node.js 22.15+ · [Feature guide](FEATURES.md) · [Recipes](GUIDE.md) · [Apache 2.0](LICENSE)
+Node.js 22.15+ · [Quick start](#quick-start) · [Next step](#compare-two-execution-paths) · [Feature guide](https://github.com/Lakehouse-Typescript/polars-typescript/blob/main/FEATURES.md) · [Recipes](https://github.com/Lakehouse-Typescript/polars-typescript/blob/main/GUIDE.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
 
 ## Quick start
 
@@ -61,5 +61,9 @@ East sold two teas at 5 each and four coffees at 8 each. The two orders brought 
 ## Install a local build
 
 Run `npm pack` in this directory. In your application, install the resulting archive with `npm install /path/to/polars-typescript-0.1.0.tgz`. Import the core API from `polars-typescript` and local file helpers from `polars-typescript/node`.
+
+## Compare two execution paths
+
+Run the orders calculation eagerly and as a lazy query. Sort both results by region before comparing totals. For a second reader, write the rows as [Arrow IPC](https://github.com/Lakehouse-Typescript/arrow-typescript) and check the column types.
 
 [Development and verification](GUIDE.md#development-and-verification) · [Examples](examples)
