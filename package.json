@@ -1,0 +1,62 @@
+{
+  "name": "polars-typescript",
+  "version": "0.1.0",
+  "description": "Analyze columnar data with Polars expressions, eager DataFrames and lazy queries in TypeScript.",
+  "keywords": [
+    "polars",
+    "dataframe",
+    "typescript",
+    "columnar",
+    "arrow",
+    "parquet"
+  ],
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.15"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./dist/node.d.ts",
+      "default": "./dist/node.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "examples",
+    "README.md",
+    "FEATURES.md",
+    "GUIDE.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.types.json",
+    "test": "npm run build && npm run typecheck && node --test test/*.test.mjs",
+    "test:parity": "npm run build && node reference/compare.mjs",
+    "test:package": "node scripts/package.mjs",
+    "bench": "npm run build && node --max-old-space-size=64 --max-semi-space-size=4 scripts/bench.mjs",
+    "demo": "npm run build && node examples/orders.mjs",
+    "lint": "oxlint src scripts test examples reference --deny-warnings && prettier --check src test scripts examples reference/*.mjs *.md *.json",
+    "format": "prettier --write src test scripts examples reference/*.mjs *.md *.json",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "arrow-typescript": ">=0.1",
+    "parquet-typescript": ">=0.4"
+  },
+  "devDependencies": {
+    "@types/node": ">=22.15",
+    "oxlint": ">=1",
+    "prettier": ">=3",
+    "typescript": ">=5.9"
+  }
+}

@@ -1,0 +1,138 @@
+import * as arrow from "arrow-typescript";
+import {
+  type DataType,
+  type Column,
+  InvalidOperationError,
+} from "../core/types.js";
+import { table } from "../core/table.js";
+import { type DataFrame, frame, dataOf } from "../frame/frame.js";
+import { lazy } from "../lazy/lazy.js";
+import {
+  type Decoder,
+  decodeAs,
+  decodeDate,
+  decodeList,
+  decodeStruct,
+  encodeValue,
+} from "./conversion.js";
+function arrowType(t: DataType): arrow.DataType {
+  if (typeof t === "object") {
+    if (t.kind === "List") return arrow.list(arrowType(t.inner));
+    return arrow.struct(
+      Object.entries(t.fields).map(([name, type]) =>
+        arrow.field(name, arrowType(type)),
+      ),
+    );
+  }
+  if (t === "Datetime") return arrow.timestamp("ms", "UTC");
+  return (
+    {
+      Null: "null",
+      Boolean: "bool",
+      String: "utf8",
+      Binary: "binary",
+      Date: "date32",
+      Int32: "int32",
+      UInt32: "uint32",
+      Int64: "int64",
+      UInt64: "uint64",
+      Float64: "float64",
+    } as const
+  )[t];
+}
+function decoder(t: arrow.DataType): Decoder {
+  if (typeof t === "object") {
+    if (t.kind === "timestamp") return decodeDate(t.unit);
+    if (t.kind === "struct")
+      return decodeStruct(
+        new Map(t.fields.map((f) => [f.name, decoder(f.type)])),
+      );
+    if (
+      t.kind === "list" ||
+      t.kind === "largeList" ||
+      t.kind === "fixedSizeList"
+    )
+      return decodeList(decoder(t.child.type));
+    if (t.kind === "fixedSizeBinary") return decodeAs("Binary");
+    throw new InvalidOperationError(`Unsupported Arrow type ${t.kind}`);
+  }
+  switch (t) {
+    case "null":
+      return decodeAs("Null");
+    case "utf8":
+    case "largeUtf8":
+    case "utf8View":
+      return decodeAs("String");
+    case "binary":
+    case "largeBinary":
+    case "binaryView":
+      return decodeAs("Binary");
+    case "bool":
+      return decodeAs("Boolean");
+    case "date32":
+      return decodeDate("d", "Date");
+    case "date64":
+      return decodeDate("ms", "Date");
+    case "float16":
+    case "float32":
+    case "float64":
+      return decodeAs("Float64");
+    case "int64":
+      return decodeAs("Int64");
+    case "uint64":
+      return decodeAs("UInt64");
+    case "uint32":
+      return decodeAs("UInt32");
+    default:
+      return decodeAs("Int32");
+  }
+}
+export function toArrow(df: DataFrame): arrow.Table {
+  const data = dataOf(df);
+  const schema = arrow.schema(
+    Array.from(data.columns, ([name, c]) =>
+      arrow.field(name, arrowType(c.dtype)),
+    ),
+  );
+  if (!df.width)
+    return new arrow.Table(schema, [
+      new arrow.RecordBatch(schema, [], df.height),
+    ]);
+  const columns = Object.fromEntries(
+    Array.from(data.columns, ([name, c]) => [
+      name,
+      c.values.map((x) => encodeValue(x, c.dtype, "arrow")),
+    ]),
+  );
+  return arrow.tableFromArrays(columns, schema);
+}
+export function fromArrow(data: arrow.Table | arrow.RecordBatch): DataFrame {
+  const entries: [string, Column][] = data.schema.fields.map(
+    ({ name, type }, i) => {
+      const d = decoder(type);
+      return [
+        name,
+        {
+          dtype: d.dtype,
+          values: Array.from(data.getChildAt(i)!, (x) => d.read(x)),
+        },
+      ];
+    },
+  );
+  return frame(table(entries, data.numRows));
+}
+export interface IpcWriteOptions extends arrow.IPCWriteOptions {
+  format?: "file" | "stream";
+}
+export function writeIpc(df: DataFrame, options: IpcWriteOptions = {}) {
+  return arrow.tableToIPC(toArrow(df), options.format ?? "file", options);
+}
+export function readIpc(bytes: Uint8Array, options?: arrow.IPCReadOptions) {
+  return fromArrow(arrow.tableFromIPC(bytes, options));
+}
+export function scanIpc(bytes: Uint8Array, options?: arrow.IPCReadOptions) {
+  return lazy({
+    label: "IPC SCAN",
+    sync: () => dataOf(readIpc(bytes, options)),
+  });
+}
