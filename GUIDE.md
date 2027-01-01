@@ -1,6 +1,8 @@
 # DataFrame recipes
 
-[Quick start](README.md) · [Feature guide](FEATURES.md) · [Development](#development-and-verification)
+[Project overview](README.md) · [Quick start](README.md#quick-start) · [Features](FEATURES.md)
+
+[Development](#development-and-verification)
 
 ## Build an expression
 

@@ -1,6 +1,10 @@
 # Feature guide
 
-[Quick start](README.md) · [Recipes](GUIDE.md) · [Examples](examples)
+[Project overview](README.md) · [Quick start](README.md#quick-start) · [Guide](GUIDE.md)
+
+[Frames and series](#frames-and-series) · [Data types](#data-types) · [Expressions](#expressions) · [Grouping and joining](#grouping-and-joining) · [Execution and formats](#execution-and-formats)
+
+[Examples](examples)
 
 ## Frames and series
 

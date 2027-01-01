@@ -42,9 +42,20 @@ function arrowType(t: DataType): arrow.DataType {
     } as const
   )[t];
 }
-function decoder(t: arrow.DataType): Decoder {
+// These vector layouts expose logical values through the same iterator as plain arrays.
+// Keep the reader compatible with Arrow versions predating their type declarations.
+type InputType =
+  | arrow.DataType
+  | { readonly kind: "listView" | "largeListView"; readonly child: arrow.Field }
+  | {
+      readonly kind: "runEndEncoded";
+      readonly fields: readonly [arrow.Field, arrow.Field];
+    };
+
+function decoder(t: InputType): Decoder {
   if (typeof t === "object") {
     if (t.kind === "timestamp") return decodeDate(t.unit);
+    if (t.kind === "runEndEncoded") return decoder(t.fields[1].type);
     if (t.kind === "struct")
       return decodeStruct(
         new Map(t.fields.map((f) => [f.name, decoder(f.type)])),
@@ -52,6 +63,8 @@ function decoder(t: arrow.DataType): Decoder {
     if (
       t.kind === "list" ||
       t.kind === "largeList" ||
+      t.kind === "listView" ||
+      t.kind === "largeListView" ||
       t.kind === "fixedSizeList"
     )
       return decodeList(decoder(t.child.type));

@@ -1,3 +1,5 @@
+// Run `npm run demo` from the repository root.
+
 import { DataFrame, col, len, readCsv } from "polars-typescript";
 
 const orders = readCsv(`region,sku,units

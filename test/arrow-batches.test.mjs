@@ -218,3 +218,39 @@ test("schema drift rejects projected-away and empty fields and closes the factor
     /batchSize/,
   );
 });
+
+test("list views and run-end encoded columns retain logical values through IPC", async (t) => {
+  const arrow = await import("arrow-typescript");
+  if (!arrow.runEndEncoded || !arrow.listView || !arrow.largeListView) {
+    return t.skip("Requires Arrow vector layout support");
+  }
+  const values = {
+    tags: [["a", "a", null], null, [], ["b"]],
+    ids: [[1n, 2n], [], null, [9007199254740993n]],
+    region: ["east", "east", null, "west"],
+  };
+  const table = arrow.tableFromArrays({
+    tags: arrow.vectorFromArray(
+      values.tags,
+      arrow.listView(arrow.runEndEncoded("int16", "utf8")),
+    ),
+    ids: arrow.vectorFromArray(values.ids, arrow.largeListView("int64")),
+    region: arrow.vectorFromArray(
+      values.region,
+      arrow.runEndEncoded("int32", "utf8"),
+    ),
+  });
+  assert.deepEqual(scanArrow(table).collectSync().toObject(), values);
+  for (const format of ["file", "stream"]) {
+    const bytes = tableToIPC(table, format);
+    assert.deepEqual(readIpc(bytes).toObject(), values);
+    const result = await scanIpc(bytes)
+      .select("region", "tags")
+      .limit(3)
+      .collect({ batchSize: 1 });
+    assert.deepEqual(result.toObject(), {
+      region: values.region.slice(0, 3),
+      tags: values.tags.slice(0, 3),
+    });
+  }
+});
