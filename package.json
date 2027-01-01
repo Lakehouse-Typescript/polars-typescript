@@ -2,6 +2,14 @@
   "name": "polars-typescript",
   "version": "0.1.0",
   "description": "Analyze columnar data with Polars expressions, eager DataFrames and lazy queries in TypeScript.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Lakehouse-Typescript/polars-typescript.git"
+  },
+  "homepage": "https://github.com/Lakehouse-Typescript/polars-typescript#readme",
+  "bugs": {
+    "url": "https://github.com/Lakehouse-Typescript/polars-typescript/issues"
+  },
   "keywords": [
     "polars",
     "dataframe",

@@ -55,6 +55,7 @@ export type {
   RankMethod,
   Interpolation,
   RollingOptions,
+  Aggregate,
 } from "./expr/stats.js";
 export type { OverOptions } from "./expr/window.js";
 export type { DynamicOptions } from "./frame/group.js";
@@ -105,3 +106,4 @@ export {
 } from "./io/parquet.js";
 export type { DescribeOptions } from "./frame/summary.js";
 export type { ValueCountsOptions } from "./expr/frequency.js";
+export type { StringMethods, DateMethods, ListMethods, StructMethods } from "./expr/namespaces.js";

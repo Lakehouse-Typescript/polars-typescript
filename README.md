@@ -4,7 +4,7 @@ Analyze columnar data with `DataFrame`, `Series`, and reusable expressions. Run 
 
 This independent TypeScript implementation follows the [Polars expression model](https://docs.pola.rs/user-guide/concepts/expressions-and-contexts/). The API uses camelCase and JavaScript values. Use it in Node.js and browser bundles.
 
-Node.js 22.15+ · [Quick start](#quick-start) · [Next step](#compare-two-execution-paths) · [Feature guide](https://github.com/Lakehouse-Typescript/polars-typescript/blob/main/FEATURES.md) · [Recipes](https://github.com/Lakehouse-Typescript/polars-typescript/blob/main/GUIDE.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
+Node.js 22.15+ · [Quick start](#quick-start) · [Install from source](#install-from-source) · [Next step](#compare-two-execution-paths) · [Feature guide](https://github.com/Lakehouse-Typescript/polars-typescript/blob/main/FEATURES.md) · [Recipes](https://github.com/Lakehouse-Typescript/polars-typescript/blob/main/GUIDE.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
 
 ## Quick start
 
@@ -58,9 +58,21 @@ East sold two teas at 5 each and four coffees at 8 each. The two orders brought 
 - [Stream a grouped report](GUIDE.md#stream-a-grouped-report) with memory proportional to the batch size and number of groups.
 - [Exchange columnar data](GUIDE.md#exchange-columnar-data) with Arrow and Parquet tools.
 
-## Install a local build
+<a id="install-a-local-build"></a>
 
-Run `npm pack` in this directory. In your application, install the resulting archive with `npm install /path/to/polars-typescript-0.1.0.tgz`. Import the core API from `polars-typescript` and local file helpers from `polars-typescript/node`.
+## Install from source
+
+From the repository root, install this checkout in a temporary project. The last command imports `DataFrame` from the archive and prints its name.
+
+```sh
+npm install
+app=$(mktemp -d)
+npm pack --silent --pack-destination "$app"
+npm --prefix "$app" install "$app"/*.tgz
+(cd "$app" && node --input-type=module -e "import { DataFrame } from 'polars-typescript'; console.log(DataFrame.name)")
+```
+
+Import the core API from `polars-typescript` and local file helpers from `polars-typescript/node`.
 
 ## Compare two execution paths
 
