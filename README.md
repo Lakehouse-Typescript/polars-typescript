@@ -1,4 +1,4 @@
-# Polars TypeScript
+# Polars TypeScript - Analyze DataFrames with lazy queries and expressions
 
 Analyze columnar data with `DataFrame`, `Series`, and reusable expressions. Run a calculation immediately or build a lazy query that reads batches from CSV, NDJSON, or Parquet. Exchange tables with other tools through Arrow IPC and Parquet.
 
