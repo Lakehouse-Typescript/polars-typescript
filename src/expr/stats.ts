@@ -67,6 +67,7 @@ export function outputType(op: Aggregate, t: DataType): DataType {
         return "Datetime";
       if (!isNumeric(t) && t !== "Boolean")
         throw new InvalidOperationError(`${op} requires numeric input`);
+      if (op === "sum" && (t === "Int32" || t === "UInt32")) return "Float64";
       if (op === "sum" || op === "product")
         return t === "Boolean" ? "UInt32" : t;
       return "Float64";
@@ -89,6 +90,15 @@ function quantile(values: Value[], q: number, mode: Interpolation) {
   const a = Number(values[lo]),
     b = Number(values[hi]);
   return a + (b - a) * (mode === "linear" ? at - lo : 0.5);
+}
+// A 32-bit column can have a wider sum. Never narrow it back to its input dtype.
+export function addNumber(total: number, x: number, t: DataType) {
+  const next = total + x;
+  if ((t === "Int32" || t === "UInt32") && !Number.isSafeInteger(next))
+    throw new RangeError(
+      "Unsafe integer sum. Cast to Int64 or UInt64 before summing.",
+    );
+  return next;
 }
 export function normalizeInt(n: number, t: DataType): number {
   return t === "Int32" ? n | 0 : t === "UInt32" ? n >>> 0 : n;
@@ -159,11 +169,11 @@ export function aggregate(
       for (const x of v)
         if (x !== null)
           n = sum
-            ? n + Number(x)
+            ? addNumber(n, Number(x), t)
             : t === "Float64"
               ? n * Number(x)
               : Math.imul(n, Number(x));
-      return normalizeInt(n, t);
+      return sum ? n : normalizeInt(n, t);
     }
     case "median":
     case "quantile": {
@@ -349,7 +359,12 @@ export function rolling(
         n += sign;
         if (op === "sum" || op === "mean") {
           if (typeof x === "bigint") bigTotal += sign === 1 ? x : -x;
-          else if (Number.isFinite(Number(x))) total += Number(x) * sign;
+          else if (Number.isFinite(Number(x)))
+            total = addNumber(
+              total,
+              Number(x) * sign,
+              op === "sum" ? k.dtype : "Float64",
+            );
           else nonFinite += sign;
         }
       }

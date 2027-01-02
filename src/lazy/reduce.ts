@@ -17,6 +17,7 @@ import {
 import {
   type Aggregate,
   type AggOptions,
+  addNumber,
   normalizeBig,
   normalizeInt,
 } from "../expr/stats.js";
@@ -102,12 +103,12 @@ function state({ op, input, options }: Reduction): State {
       push(x) {
         if (x !== null)
           total = add
-            ? total + Number(x)
+            ? addNumber(total, Number(x), t)
             : t === "Float64"
               ? total * Number(x)
               : Math.imul(total, Number(x));
       },
-      value: () => (t === "Null" ? null : normalizeInt(total, t)),
+      value: () => (t === "Null" ? null : add ? total : normalizeInt(total, t)),
     };
   }
   const ddof = options?.ddof ?? 1;

@@ -241,3 +241,9 @@ python3 -m venv .venv
 .venv/bin/python -m pip install polars
 PYTHON=.venv/bin/python npm run test:parity
 ```
+
+### Integer sums
+
+Summing Int32 or UInt32 yields a Float64 column with JavaScript number values.
+The reduction throws if an intermediate integer total exceeds the safe integer range.
+Cast the input to Int64 or UInt64 before summing when larger totals are expected.

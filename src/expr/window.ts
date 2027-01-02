@@ -101,7 +101,12 @@ export function cumulative(
                 compare(x, total) * (op === "min" ? 1 : -1) < 0)
             )
               total = x;
-          } else total = aggregate([total, x], dtype, op);
+          } else
+            total = aggregate(
+              [total, x],
+              op === "sum" && k.dtype !== "Boolean" ? k.dtype : dtype,
+              op,
+            );
           result[j] = total;
         }
       }
